@@ -5,6 +5,16 @@
 **Status**: Draft
 **Input**: User description: "I would like to build an app which will help me build PRD documents. It should be a multi-stage wizzard flow supported by an AI. First step will be a brief description, second step will be clarifications questions, where an AI will analyze brief description and will ask questions with additional recommendations. User will be able to trigger another round of questions or continue to another step which will be previewing initial PRD document (according to a given, built-in template). User will then be able to refine in with an ai help, accept and save. Once PRD is saved user will then be able to add new features, wchich will trigger clarifications questions and then new features will be added to the PRD. PRD can be downloaded in a markdown format. User will be able to setup multiple workbenches/spaces where he will be able to maintain his PRDs, refine them."
 
+## Clarifications
+
+### Session 2025-11-17
+
+- Q: How should the system handle AI clarification rounds to prevent infinite loops while maintaining user control? → A: Allow unlimited rounds with warning after 5 rounds, soft limit at 10 rounds requiring confirmation
+- Q: What data persistence approach should be used for storing PRD documents and AI credentials? → A: Browser-based local storage (localStorage) for single-user instances, with optional cloud backup
+- Q: What performance targets should the system meet for AI interactions and document operations? → A: AI clarification generation < 15 seconds, PRD preview generation < 10 seconds, document save/load < 2 seconds
+- Q: Which AI service providers should the system support as primary options? → A: OpenRouter as primary provider with OpenAI-compatible API, supporting multiple model families (GPT, Claude, Llama, etc.)
+- Q: What security measures should be implemented for AI credential storage and API communication? → A: Basic encryption for localStorage credentials, HTTPS-only API calls, input sanitization for AI prompts, and credential validation on save
+
 ## User Scenarios & Testing *(mandatory)*
 
 ### User Story 1 - Create Initial PRD (Priority: P1)

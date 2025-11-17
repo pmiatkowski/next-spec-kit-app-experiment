@@ -3,7 +3,8 @@
     "allow": [
       "Bash(Get-Date -Format \"yyyy-MM-dd\")",
       "Bash(git fetch:*)",
-      "Bash(git checkout:*)"
+      "Bash(git checkout:*)",
+      "Bash(powershell:*)"
     ],
     "deny": [],
     "ask": []

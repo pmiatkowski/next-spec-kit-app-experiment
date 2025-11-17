@@ -14,6 +14,7 @@
 - Q: What performance targets should the system meet for AI interactions and document operations? → A: AI clarification generation < 15 seconds, PRD preview generation < 10 seconds, document save/load < 2 seconds
 - Q: Which AI service providers should the system support as primary options? → A: OpenRouter as primary provider with OpenAI-compatible API, supporting multiple model families (GPT, Claude, Llama, etc.)
 - Q: What security measures should be implemented for AI credential storage and API communication? → A: Basic encryption for localStorage credentials, HTTPS-only API calls, input sanitization for AI prompts, and credential validation on save
+- Q: What type of PRD template system should the system use for generating initial drafts? → A: Multiple built-in templates (e.g., SaaS, mobile app, hardware) to choose from
 
 ## User Scenarios & Testing *(mandatory)*
 
@@ -30,8 +31,9 @@ As a product manager, I want to create a new PRD document through an AI-guided w
 1. **Given** I have a brief product idea description, **When** I enter it in the first step, **Then** the AI should analyze it and generate relevant clarification questions
 2. **Given** I receive AI clarification questions, **When** I answer them, **Then** I should have the option to either proceed to PRD preview OR request another round of clarification questions
 3. **Given** I choose to get another round of clarification questions, **When** the AI analyzes my previous answers, **Then** it should generate deeper, more specific questions based on the accumulated context
-4. **Given** I complete the clarification process, **When** I choose to proceed, **Then** I should see a preview of the initial PRD document based on the built-in template
-5. **Given** I see the PRD preview, **When** I choose to refine it, **Then** I should be able to interact with AI to improve specific sections
+4. **Given** I have completed the clarification rounds, **When** I proceed to template selection, **Then** I should see multiple template options (e.g., SaaS, mobile app, hardware) with descriptions to help me choose
+5. **Given** I select a template, **When** I proceed to preview, **Then** I should see a preview of the initial PRD document based on my selected built-in template
+6. **Given** I see the PRD preview, **When** I choose to refine it, **Then** I should be able to interact with AI to improve specific sections
 
 ---
 
@@ -137,10 +139,11 @@ As a product manager, I want to download my PRD in markdown format so that I can
 
 ### Functional Requirements
 
-- **FR-001**: System MUST provide a multi-step wizard interface for PRD creation with at least 3 distinct steps
+- **FR-001**: System MUST provide a multi-step wizard interface for PRD creation with at least 4 distinct steps (description, template selection, clarification questions, preview)
 - **FR-002**: System MUST analyze user-provided product descriptions and generate relevant clarification questions using AI
 - **FR-003**: Users MUST be able to trigger multiple rounds of AI clarification questions before proceeding, with clear option to stay on clarification page and request additional questions
-- **FR-004**: System MUST generate initial PRD drafts based on a built-in template that includes standard PRD sections
+- **FR-004**: System MUST provide a template selection step where users can choose from multiple built-in templates (e.g., SaaS, mobile app, hardware)
+- **FR-004-1**: System MUST generate initial PRD drafts based on the user-selected template
 - **FR-005**: System MUST allow users to refine PRD content through AI-assisted editing
 - **FR-006**: System MUST support saving PRD documents with persistent storage
 - **FR-007**: Users MUST be able to add new features to existing PRDs through the same AI-guided process

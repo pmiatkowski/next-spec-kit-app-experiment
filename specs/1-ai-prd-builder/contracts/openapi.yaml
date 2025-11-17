@@ -1,0 +1,1606 @@
+openapi: 3.0.3
+info:
+  title: AI-Powered PRD Builder API
+  description: API for AI-powered Product Requirements Document builder with Supabase backend and multi-step wizard with AI integration
+  version: 1.0.0
+  contact:
+    name: PRD Builder Team
+  license:
+    name: MIT
+
+servers:
+  - url: http://localhost:3000/api
+    description: Development server
+  - url: https://prd-builder.example.com/api
+    description: Production server
+
+security:
+  - bearerAuth: []
+  - supabaseAuth: []
+
+paths:
+  # Authentication
+  /auth/signin:
+    post:
+      summary: Sign in user
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+              required: [email, password]
+      responses:
+        '200':
+          description: Sign in successful
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+                  session:
+                    $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/signup:
+    post:
+      summary: Sign up user
+      tags: [Authentication]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                email:
+                  type: string
+                  format: email
+                password:
+                  type: string
+                  minLength: 8
+                fullName:
+                  type: string
+                  minLength: 2
+              required: [email, password]
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  user:
+                    $ref: '#/components/schemas/User'
+                  session:
+                    $ref: '#/components/schemas/Session'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '409':
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: string
+                  message:
+                    type: string
+
+  /auth/signout:
+    post:
+      summary: Sign out user
+      tags: [Authentication]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Sign out successful
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /auth/user:
+    get:
+      summary: Get current user
+      tags: [Authentication]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: Current user profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/UserProfile'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # Workspace Management
+  /workspaces:
+    get:
+      summary: Get all workspaces for current user
+      tags: [Workspaces]
+      security:
+        - supabaseAuth: []
+      responses:
+        '200':
+          description: List of workspaces
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  workspaces:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/Workspace'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      summary: Create new workspace
+      tags: [Workspaces]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                description:
+                  type: string
+                  maxLength: 500
+      responses:
+        '201':
+          description: Workspace created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /workspaces/{workspaceId}:
+    get:
+      summary: Get workspace by ID
+      tags: [Workspaces]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Workspace details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    put:
+      summary: Update workspace
+      tags: [Workspaces]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name:
+                  type: string
+                  minLength: 3
+                  maxLength: 100
+                description:
+                  type: string
+                  maxLength: 500
+                settings:
+                  $ref: '#/components/schemas/WorkspaceSettings'
+      responses:
+        '200':
+          description: Workspace updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Workspace'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    delete:
+      summary: Delete workspace
+      tags: [Workspaces]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Workspace deleted successfully
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # PRD Management
+  /workspaces/{workspaceId}/prds:
+    get:
+      summary: Get all PRDs in workspace
+      tags: [PRDs]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: status
+          in: query
+          schema:
+            type: string
+            enum: [draft, in_review, approved, archived]
+        - name: template
+          in: query
+          schema:
+            type: string
+            enum: [saas, mobile_app, hardware, custom]
+      responses:
+        '200':
+          description: List of PRDs
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  prds:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PRDDocument'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+    post:
+      summary: Create new PRD
+      tags: [PRDs]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, description, templateId]
+              properties:
+                title:
+                  type: string
+                  minLength: 5
+                  maxLength: 200
+                description:
+                  type: string
+                  minLength: 10
+                  maxLength: 1000
+                templateId:
+                  type: string
+                  format: uuid
+      responses:
+        '201':
+          description: PRD created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PRDDocument'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /prds/{prdId}:
+    get:
+      summary: Get PRD by ID
+      tags: [PRDs]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: prdId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: PRD details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PRDDocument'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    put:
+      summary: Update PRD
+      tags: [PRDs]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: prdId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PRDUpdateRequest'
+      responses:
+        '200':
+          description: PRD updated successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PRDDocument'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    delete:
+      summary: Delete PRD
+      tags: [PRDs]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: prdId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: PRD deleted successfully
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # AI Integration
+  /ai/clarify:
+    post:
+      summary: Generate clarification questions
+      tags: [AI]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [description, context, workspaceId]
+              properties:
+                description:
+                  type: string
+                  description: Brief product description
+                context:
+                  type: array
+                  items:
+                    type: object
+                    properties:
+                      role:
+                        type: string
+                        enum: [user, assistant, system]
+                      content:
+                        type: string
+                workspaceId:
+                  type: string
+                  format: uuid
+                round:
+                  type: integer
+                  minimum: 1
+                  description: Current clarification round
+      responses:
+        '200':
+          description: Clarification questions generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  questions:
+                    type: array
+                    items:
+                      type: string
+                  recommendations:
+                    type: array
+                    items:
+                      type: string
+                  shouldContinue:
+                    type: boolean
+                    description: AI recommendation on whether to continue
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /ai/generate:
+    post:
+      summary: Generate PRD content
+      tags: [AI]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [templateId, context, workspaceId]
+              properties:
+                templateId:
+                  type: string
+                  format: uuid
+                context:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/AIMessage'
+                workspaceId:
+                  type: string
+                  format: uuid
+                sections:
+                  type: array
+                  items:
+                    type: string
+                  description: Specific sections to generate (empty = all)
+      responses:
+        '200':
+          description: PRD content generated
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  content:
+                    type: object
+                    additionalProperties:
+                      type: object
+                      properties:
+                        title:
+                          type: string
+                        content:
+                          type: string
+                        isAIGenerated:
+                          type: boolean
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /ai/refine:
+    post:
+      summary: Refine PRD content
+      tags: [AI]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sectionId, currentContent, userPrompt, workspaceId]
+              properties:
+                sectionId:
+                  type: string
+                currentContent:
+                  type: string
+                userPrompt:
+                  type: string
+                  description: User's refinement request
+                workspaceId:
+                  type: string
+                  format: uuid
+                prdId:
+                  type: string
+                  format: uuid
+      responses:
+        '200':
+          description: Content refined successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  refinedContent:
+                    type: string
+                  explanation:
+                    type: string
+                    description: AI explanation of changes made
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  /ai/stream:
+    post:
+      summary: Stream AI responses
+      tags: [AI]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [message, context, workspaceId]
+              properties:
+                message:
+                  type: string
+                context:
+                  type: array
+                  items:
+                    $ref: '#/components/schemas/AIMessage'
+                workspaceId:
+                  type: string
+                  format: uuid
+                model:
+                  type: string
+                  description: Override default model
+                temperature:
+                  type: number
+                  minimum: 0
+                  maximum: 1
+                  description: AI temperature
+      responses:
+        '200':
+          description: Streaming AI response
+          content:
+            text/event-stream:
+              schema:
+                type: string
+                description: Server-Sent Events stream
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '429':
+          $ref: '#/components/responses/RateLimited'
+        '500':
+          $ref: '#/components/responses/InternalServerError'
+
+  # Templates
+  /templates:
+    get:
+      summary: Get all PRD templates
+      tags: [Templates]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: type
+          in: query
+          schema:
+            type: string
+            enum: [saas, mobile_app, hardware, custom]
+        - name: builtin
+          in: query
+          schema:
+            type: boolean
+            description: Filter built-in templates
+      responses:
+        '200':
+          description: List of templates
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  templates:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/PRDTemplate'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  /templates/{templateId}:
+    get:
+      summary: Get template by ID
+      tags: [Templates]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: templateId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Template details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PRDTemplate'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # AI Configuration
+  /workspaces/{workspaceId}/ai-config:
+    get:
+      summary: Get AI configuration for workspace
+      tags: [AI Configuration]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: AI configuration
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIConfiguration'
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      summary: Create or update AI configuration
+      tags: [AI Configuration]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: workspaceId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [provider, apiKey, model]
+              properties:
+                provider:
+                  type: string
+                  enum: [openrouter, openai, anthropic, custom]
+                apiKey:
+                  type: string
+                  description: Encrypted API key
+                model:
+                  type: string
+                baseUrl:
+                  type: string
+                  description: Custom base URL for custom provider
+                temperature:
+                  type: number
+                  minimum: 0
+                  maximum: 1
+                  default: 0.7
+                maxTokens:
+                  type: integer
+                  minimum: 100
+                  maximum: 4096
+                  default: 2000
+      responses:
+        '201':
+          description: AI configuration created/updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AIConfiguration'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+        '404':
+          $ref: '#/components/responses/NotFound'
+
+  /ai-config/{configId}/validate:
+    post:
+      summary: Validate AI configuration
+      tags: [AI Configuration]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: configId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Validation result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  isValid:
+                    type: boolean
+                  status:
+                    type: string
+                    enum: [valid, invalid, expired, rate_limited, unknown]
+                  message:
+                    type: string
+                  responseTime:
+                    type: number
+                    description: Response time in milliseconds
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # Export
+  /prds/{prdId}/export:
+    get:
+      summary: Export PRD as markdown
+      tags: [Export]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: prdId
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+        - name: format
+          in: query
+          schema:
+            type: string
+            enum: [markdown, pdf, docx]
+            default: markdown
+      responses:
+        '200':
+          description: PRD exported successfully
+          content:
+            text/markdown:
+              schema:
+                type: string
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+            application/vnd.openxmlformats-officedocument.wordprocessingml.document:
+              schema:
+                type: string
+                format: binary
+        '404':
+          $ref: '#/components/responses/NotFound'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+  # Wizard State
+  /wizard/state:
+    get:
+      summary: Get wizard state
+      tags: [Wizard]
+      security:
+        - bearerAuth: []
+      parameters:
+        - name: workspaceId
+          in: query
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Wizard state
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WizardState'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+    post:
+      summary: Save wizard state
+      tags: [Wizard]
+      security:
+        - bearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/WizardState'
+      responses:
+        '200':
+          description: Wizard state saved
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/WizardState'
+        '400':
+          $ref: '#/components/responses/BadRequest'
+        '401':
+          $ref: '#/components/responses/Unauthorized'
+
+components:
+  schemas:
+    User:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        avatarUrl:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    UserProfile:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        email:
+          type: string
+          format: email
+        fullName:
+          type: string
+        avatarUrl:
+          type: string
+        subscriptionTier:
+          type: string
+          enum: [free, pro, enterprise]
+        usageQuota:
+          $ref: '#/components/schemas/UsageQuota'
+        currentUsage:
+          $ref: '#/components/schemas/CurrentUsage'
+        preferences:
+          $ref: '#/components/schemas/UserPreferences'
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    UsageQuota:
+      type: object
+      properties:
+        workspaces:
+          type: integer
+          minimum: 1
+        prdsPerWorkspace:
+          type: integer
+          minimum: 1
+        aiCallsPerMonth:
+          type: integer
+          minimum: 0
+
+    CurrentUsage:
+      type: object
+      properties:
+        workspaces:
+          type: integer
+          minimum: 0
+        prdsPerWorkspace:
+          type: integer
+          minimum: 0
+        aiCallsPerMonth:
+          type: integer
+          minimum: 0
+
+    UserPreferences:
+      type: object
+      properties:
+        theme:
+          type: string
+          enum: [light, dark, system]
+        notifications:
+          type: boolean
+        defaultAiModel:
+          type: string
+
+    Session:
+      type: object
+      properties:
+        accessToken:
+          type: string
+        refreshToken:
+          type: string
+        expiresAt:
+          type: integer
+        user:
+          $ref: '#/components/schemas/User'
+
+    Workspace:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        prdCount:
+          type: integer
+        isActive:
+          type: boolean
+        settings:
+          $ref: '#/components/schemas/WorkspaceSettings'
+
+    WorkspaceSettings:
+      type: object
+      properties:
+        defaultTemplate:
+          type: string
+          enum: [saas, mobile_app, hardware, custom]
+        aiModel:
+          type: string
+        autoSave:
+          type: boolean
+        theme:
+          type: string
+          enum: [light, dark, system]
+
+    PRDDocument:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        workspaceId:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        templateId:
+          type: string
+          format: uuid
+        templateType:
+          type: string
+          enum: [saas, mobile_app, hardware, custom]
+        status:
+          type: string
+          enum: [draft, in_review, approved, archived]
+        version:
+          type: integer
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        lastModifiedBy:
+          type: string
+          enum: [user, ai]
+        content:
+          $ref: '#/components/schemas/PRDContent'
+        metadata:
+          $ref: '#/components/schemas/PRDMetadata'
+
+    PRDContent:
+      type: object
+      properties:
+        sections:
+          type: object
+          additionalProperties:
+            $ref: '#/components/schemas/SectionContent'
+        features:
+          type: array
+          items:
+            $ref: '#/components/schemas/Feature'
+        userStories:
+          type: array
+          items:
+            $ref: '#/components/schemas/UserStory'
+        successCriteria:
+          type: array
+          items:
+            type: string
+        technicalRequirements:
+          type: array
+          items:
+            type: string
+
+    SectionContent:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [overview, problem_statement, solution, features, user_stories, success_criteria, technical_requirements, timeline, resources, risks, custom]
+        title:
+          type: string
+        content:
+          type: string
+        isAIGenerated:
+          type: boolean
+        lastModified:
+          type: string
+          format: date-time
+        aiPrompt:
+          type: string
+        order:
+          type: integer
+
+    Feature:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        priority:
+          type: string
+          enum: [P0, P1, P2, P3]
+        status:
+          type: string
+          enum: [backlog, in_progress, in_review, done, blocked]
+        acceptanceCriteria:
+          type: array
+          items:
+            type: string
+        userStories:
+          type: array
+          items:
+            type: string
+        estimatedEffort:
+          type: string
+        dependencies:
+          type: array
+          items:
+            type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        aiGenerated:
+          type: boolean
+
+    UserStory:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        title:
+          type: string
+        description:
+          type: string
+        acceptanceCriteria:
+          type: array
+          items:
+            type: string
+        priority:
+          type: string
+          enum: [P0, P1, P2, P3]
+        storyPoints:
+          type: integer
+        status:
+          type: string
+          enum: [todo, in_progress, in_review, done, blocked]
+        assignedTo:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        featureId:
+          type: string
+          format: uuid
+
+    AIMessage:
+      type: object
+      properties:
+        role:
+          type: string
+          enum: [user, assistant, system]
+        content:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+
+    AIConfiguration:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        workspaceId:
+          type: string
+          format: uuid
+        provider:
+          type: string
+          enum: [openrouter, openai, anthropic, custom]
+        apiKey:
+          type: string
+          description: Encrypted API key
+        model:
+          type: string
+        baseUrl:
+          type: string
+        temperature:
+          type: number
+          minimum: 0
+          maximum: 1
+        maxTokens:
+          type: integer
+          minimum: 100
+          maximum: 4096
+        isActive:
+          type: boolean
+        lastValidated:
+          type: string
+          format: date-time
+        validationStatus:
+          type: string
+          enum: [valid, invalid, expired, rate_limited, unknown]
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    PRDTemplate:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        type:
+          type: string
+          enum: [saas, mobile_app, hardware, custom]
+        description:
+          type: string
+        sections:
+          type: array
+          items:
+            $ref: '#/components/schemas/TemplateSection'
+        isBuiltIn:
+          type: boolean
+        isActive:
+          type: boolean
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+
+    TemplateSection:
+      type: object
+      properties:
+        id:
+          type: string
+        type:
+          type: string
+          enum: [overview, problem_statement, solution, features, user_stories, success_criteria, technical_requirements, timeline, resources, risks, custom]
+        title:
+          type: string
+        description:
+          type: string
+        required:
+          type: boolean
+        order:
+          type: integer
+        aiPrompt:
+          type: string
+        placeholderText:
+          type: string
+        maxLength:
+          type: integer
+        format:
+          type: string
+          enum: [markdown, plain, structured]
+
+    PRDMetadata:
+      type: object
+      properties:
+        version:
+          type: string
+        author:
+          type: string
+        reviewers:
+          type: array
+          items:
+            type: string
+        approvalDate:
+          type: string
+          format: date-time
+        targetRelease:
+          type: string
+        stakeholders:
+          type: array
+          items:
+            type: string
+        dependencies:
+          type: array
+          items:
+            type: string
+        assumptions:
+          type: array
+          items:
+            type: string
+        constraints:
+          type: array
+          items:
+            type: string
+        risks:
+          type: array
+          items:
+            $ref: '#/components/schemas/Risk'
+        metrics:
+          type: array
+          items:
+            $ref: '#/components/schemas/ProjectMetric'
+
+    Risk:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        description:
+          type: string
+        probability:
+          type: string
+          enum: [low, medium, high, critical]
+        impact:
+          type: string
+          enum: [low, medium, high, critical]
+        mitigation:
+          type: string
+        owner:
+          type: string
+        status:
+          type: string
+          enum: [open, mitigated, accepted, closed]
+
+    ProjectMetric:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        name:
+          type: string
+        description:
+          type: string
+        target:
+          type: string
+        unit:
+          type: string
+        frequency:
+          type: string
+          enum: [daily, weekly, monthly, quarterly, yearly]
+        owner:
+          type: string
+
+    WizardState:
+      type: object
+      properties:
+        currentStep:
+          type: string
+          enum: [initial_description, template_selection, clarification_questions, prd_preview, refinement, finalization]
+        isCompleted:
+          type: boolean
+        canProceed:
+          type: boolean
+        canGoBack:
+          type: boolean
+        progress:
+          type: integer
+          minimum: 0
+          maximum: 100
+        data:
+          $ref: '#/components/schemas/WizardData'
+        errors:
+          type: object
+          additionalProperties:
+            type: string
+        lastSaved:
+          type: string
+          format: date-time
+
+    WizardData:
+      type: object
+      properties:
+        workspaceId:
+          type: string
+          format: uuid
+        briefDescription:
+          type: string
+        selectedTemplate:
+          $ref: '#/components/schemas/PRDTemplate'
+        clarificationRounds:
+          type: array
+          items:
+            $ref: '#/components/schemas/ClarificationRound'
+        generatedPRD:
+          $ref: '#/components/schemas/PRDDocument'
+        refinements:
+          type: array
+          items:
+            $ref: '#/components/schemas/Refinement'
+
+    ClarificationRound:
+      type: object
+      properties:
+        roundNumber:
+          type: integer
+          minimum: 1
+        questions:
+          type: array
+          items:
+            type: string
+        userAnswers:
+          type: array
+          items:
+            type: string
+        aiAnalysis:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        shouldContinue:
+          type: boolean
+
+    Refinement:
+      type: object
+      properties:
+        id:
+          type: string
+          format: uuid
+        sectionId:
+          type: string
+        originalContent:
+          type: string
+        refinedContent:
+          type: string
+        userPrompt:
+          type: string
+        aiResponse:
+          type: string
+        timestamp:
+          type: string
+          format: date-time
+        applied:
+          type: boolean
+
+    PRDUpdateRequest:
+      type: object
+      properties:
+        title:
+          type: string
+          minLength: 5
+          maxLength: 200
+        description:
+          type: string
+          minLength: 10
+          maxLength: 1000
+        status:
+          type: string
+          enum: [draft, in_review, approved, archived]
+        content:
+          $ref: '#/components/schemas/PRDContent'
+        metadata:
+          $ref: '#/components/schemas/PRDMetadata'
+
+  responses:
+    BadRequest:
+      description: Bad request
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              details:
+                type: object
+                additionalProperties:
+                  type: string
+
+    Unauthorized:
+      description: Unauthorized
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              message:
+                type: string
+
+    NotFound:
+      description: Resource not found
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              message:
+                type: string
+
+    RateLimited:
+      description: Rate limit exceeded
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              message:
+                type: string
+              retryAfter:
+                type: integer
+                description: Seconds to wait before retrying
+
+    InternalServerError:
+      description: Internal server error
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              error:
+                type: string
+              message:
+                type: string
+
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+    supabaseAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: Supabase JWT token from authentication
+
+tags:
+  - name: Authentication
+    description: User authentication and profile management
+  - name: Workspaces
+    description: Workspace management operations
+  - name: PRDs
+    description: PRD document operations
+  - name: AI
+    description: AI integration operations
+  - name: Templates
+    description: PRD template operations
+  - name: AI Configuration
+    description: AI service configuration operations
+  - name: Export
+    description: Document export operations
+  - name: Wizard
+    description: Wizard state management operations

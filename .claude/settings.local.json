@@ -1,7 +1,9 @@
 {
   "permissions": {
     "allow": [
-      "Bash(Get-Date -Format \"yyyy-MM-dd\")"
+      "Bash(Get-Date -Format \"yyyy-MM-dd\")",
+      "Bash(git fetch:*)",
+      "Bash(git checkout:*)"
     ],
     "deny": [],
     "ask": []
